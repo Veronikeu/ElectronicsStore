@@ -1,0 +1,321 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЭлектроНИКА</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/svg+xml" href="logo.svg?v=2">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo-area">ЭлектроНИКА</div>
+        <ul class="nav-menu">
+            <li class="active" onclick="window.location.href='catalog.html'">Каталог</li>
+            <li onclick="window.location.href='sales.html'">Продажи</li>
+            <li onclick="window.location.href='warranty.html'">Гарантии</li>
+            <li onclick="window.location.href='reports.html'">Отчёты</li>
+            <li id="warehouseTab" style="display:none;" onclick="window.location.href='warehouse.html'">Склад</li>
+            <li id="adminTab" style="display:none;" onclick="window.location.href='users.html'">Пользователи</li>
+        </ul>
+        <div class="user-bottom">
+            <div class="user-name" id="userNameDisplay">Загрузка...</div>
+            <button class="btn-logout" onclick="logout()">Выйти из системы</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Каталог товаров</h1>
+            <div class="header-actions">
+                <span class="products-count" id="productsCount">0 товаров</span>
+                <button class="btn-secondary" onclick="exportToCSV()" style="padding: 10px 20px;">📥 Экспорт CSV</button>
+            </div>
+        </div>
+        <div class="filters-panel">
+            <div class="filter-row">
+                <input type="text" id="searchInput" placeholder="Поиск по названию, модели, серийному номеру..."
+                       onkeypress="if(event.key === 'Enter') applyFilters()">
+                <button class="btn-primary" onclick="applyFilters()">Найти</button>
+                <button class="btn-secondary" onclick="resetFilters()">Сбросить</button>
+            </div>
+            <div class="filter-row filter-extra">
+                <div class="filter-group">
+                    <label>Категория</label>
+                    <select id="filterCategory"><option value="">Все категории</option></select>
+                </div>
+                <div class="filter-group">
+                    <label>Бренд</label>
+                    <select id="filterBrand"><option value="">Все бренды</option></select>
+                </div>
+                <div class="filter-group">
+                    <label>Цена от, ₽</label>
+                    <input type="number" id="filterMinPrice" placeholder="0" min="0">
+                </div>
+                <div class="filter-group">
+                    <label>Цена до, ₽</label>
+                    <input type="number" id="filterMaxPrice" placeholder="999999" min="0">
+                </div>
+                <div class="filter-group filter-checkbox">
+                    <label><input type="checkbox" id="filterInStock"> Только в наличии</label>
+                </div>
+            </div>
+        </div>
+        <div id="productList" class="products-grid">
+            <div class="loader">Загрузка товаров...</div>
+        </div>
+    </main>
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-window" style="max-width: 450px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #7e22ce, #5b21b6);">
+                <h2>Подтверждение действия</h2>
+                <button class="modal-close" onclick="closeConfirmModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="confirmMessage" style="font-size: 15px; line-height: 1.6; color: #333;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeConfirmModal()">Отмена</button>
+                <button class="btn-primary" id="confirmYesBtn">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        const fullName = localStorage.getItem('fullName');
+        if (!token) window.location.href = 'index.html';
+        document.getElementById('userNameDisplay').textContent =
+            `${fullName} (${role === 'Admin' ? 'Админ' : 'Продавец'})`;
+        if (role === 'Admin') {
+            document.getElementById('adminTab').style.display = 'flex';
+            document.getElementById('warehouseTab').style.display = 'flex';
+        }
+        let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+        function renderCartCount() {
+            const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const cartBtn = document.getElementById('cartBtn');
+            if (cartBtn) cartBtn.textContent = `🛒 Корзина (${count})`;
+        }
+
+        // ✅ Добавление в корзину с резервированием на сервере
+        async function addToCart(productId, name, model, price, warrantyMonths) {
+            try {
+                const reserveRes = await fetch(`/api/Products/${productId}/reserve`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!reserveRes.ok) {
+                    const err = await reserveRes.json();
+                    showNotification('⚠️ ' + (err.message || 'Не удалось зарезервировать товар'), 'error');
+                    return;
+                }
+            } catch (e) {
+                showNotification('Ошибка соединения с сервером', 'error');
+                return;
+            }
+
+            const existing = cart.find(item => item.productId === productId);
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                cart.push({ productId, name, model, price, quantity: 1, warrantyMonths });
+            }
+            localStorage.setItem('cart', JSON.stringify(cart));
+            renderCartCount();
+            showNotification(`✓ "${name} ${model}" добавлен в корзину`, 'success');
+            applyFilters();
+        }
+
+        function goToSales() {
+            window.location.href = 'sales.html';
+        }
+        renderCartCount();
+        async function loadFilterOptions() {
+            try {
+                const [catRes, brandRes] = await Promise.all([
+                    fetch('/api/Products/categories', { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('/api/Products/brands', { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+                if (catRes.ok) {
+                    const cats = await catRes.json();
+                    const catSelect = document.getElementById('filterCategory');
+                    cats.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c; opt.textContent = c;
+                        catSelect.appendChild(opt);
+                    });
+                }
+                if (brandRes.ok) {
+                    const brands = await brandRes.json();
+                    const brandSelect = document.getElementById('filterBrand');
+                    brands.forEach(b => {
+                        const opt = document.createElement('option');
+                        opt.value = b; opt.textContent = b;
+                        brandSelect.appendChild(opt);
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+        async function applyFilters() {
+            const search = document.getElementById('searchInput').value;
+            const category = document.getElementById('filterCategory').value;
+            const brand = document.getElementById('filterBrand').value;
+            const minPrice = document.getElementById('filterMinPrice').value;
+            const maxPrice = document.getElementById('filterMaxPrice').value;
+            const inStock = document.getElementById('filterInStock').checked;
+            let url = `/api/Products?`;
+            if (search) url += `search=${encodeURIComponent(search)}&`;
+            if (category) url += `category=${encodeURIComponent(category)}&`;
+            if (brand) url += `brand=${encodeURIComponent(brand)}&`;
+            if (minPrice) url += `minPrice=${minPrice}&`;
+            if (maxPrice) url += `maxPrice=${maxPrice}&`;
+            if (inStock) url += `inStock=true&`;
+            const container = document.getElementById('productList');
+            container.innerHTML = '<div class="loader">Обновление данных...</div>';
+            try {
+                const response = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.status === 401) { logout(); return; }
+                const products = await response.json();
+                renderProducts(products);
+            } catch (error) {
+                container.innerHTML = '<div class="loader" style="color:red;">Ошибка загрузки данных</div>';
+            }
+        }
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterCategory').value = '';
+            document.getElementById('filterBrand').value = '';
+            document.getElementById('filterMinPrice').value = '';
+            document.getElementById('filterMaxPrice').value = '';
+            document.getElementById('filterInStock').checked = false;
+            applyFilters();
+        }
+        function specRow(label, value) {
+            if (!value || value.trim() === '' || value === '—') return '';
+            return `<div class="spec-row"><span class="spec-label">${label}:</span><span class="spec-value">${value}</span></div>`;
+        }
+        function renderProducts(products) {
+            const container = document.getElementById('productList');
+            const counter = document.getElementById('productsCount');
+            counter.textContent = `${products.length} ${pluralize(products.length, 'модель', 'модели', 'моделей')}`;
+            container.innerHTML = '';
+            if (products.length === 0) {
+                container.innerHTML = '<div class="loader">По вашему запросу ничего не найдено</div>';
+                return;
+            }
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                const isSold = product.isSold || product.stockQuantity <= 0;
+                const statusBadge = isSold
+                    ? '<span class="badge badge-sold">Нет в наличии</span>'
+                    : '<span class="badge badge-available">В наличии: ' + product.stockQuantity + ' шт.</span>';
+                const imgSrc = product.imageUrl && product.imageUrl.trim() !== ''
+                    ? product.imageUrl
+                    : '/images/no-image.svg';
+                card.innerHTML = `
+                        <div class="product-image-wrap">
+                            <img src="${imgSrc}" alt="${product.model}" class="product-image" onerror="this.src='/images/no-image.svg'">
+                            ${statusBadge}
+                        </div>
+                        <div class="product-body">
+                            <div class="product-category">${product.category || 'Без категории'}</div>
+                            <div class="product-title">${product.name}</div>
+                            <div class="product-model">${product.model}</div>
+                            <div class="product-specs">
+                                ${specRow('Артикул', product.article)}
+                                ${specRow('Бренд', product.brand)}
+                                ${specRow('Цвет', product.color)}
+                                ${specRow('Страна', product.country)}
+                                ${specRow('Память', product.storage)}
+                                ${specRow('ОЗУ', product.ram)}
+                                ${specRow('Экран', product.screen)}
+                                ${specRow('Процессор', product.processor)}
+                                ${specRow('ОС', product.os)}
+                                ${specRow('Батарея', product.battery)}
+                                ${specRow('Вес', product.weight)}
+                                ${specRow('Материал', product.material)}
+                                ${specRow('Разъёмы', product.interfaces)}
+                                ${specRow('Беспроводные', product.wireless)}
+                                ${specRow('Гарантия', (product.warrantyMonths || 12) + ' мес.')}
+                                ${specRow('Серийный №', product.serialNumber)}
+                            </div>
+                            ${product.description ? `<div class="product-desc">${product.description}</div>` : ''}
+                            <div class="product-price">${product.retailPrice.toLocaleString('ru-RU')} ₽</div>
+                            <button class="btn-sell" ${isSold ? 'disabled' : ''}
+                                    onclick="addToCart(${product.id}, '${product.name.replace(/'/g, "\\'")}', '${product.model.replace(/'/g, "\\'")}', ${product.retailPrice}, ${product.warrantyMonths || 12})">
+                                ${isSold ? 'Недоступно' : '🛒 В корзину'}
+                            </button>
+                        </div>
+                    `;
+                container.appendChild(card);
+            });
+        }
+        function pluralize(n, one, two, five) {
+            n = Math.abs(n) % 100;
+            const n1 = n % 10;
+            if (n > 10 && n < 20) return five;
+            if (n1 > 1 && n1 < 5) return two;
+            if (n1 === 1) return one;
+            return five;
+        }
+
+        // ✅ ИСПРАВЛЕННАЯ ФУНКЦИЯ showConfirm
+        let confirmCallback = null;
+        function showConfirm(message, callback) {
+            document.getElementById('confirmMessage').innerHTML = message;
+            document.getElementById('confirmModal').classList.add('active');
+            confirmCallback = callback;
+            document.getElementById('confirmYesBtn').onclick = () => {
+                const cb = confirmCallback; // ✅ Сохраняем callback до закрытия
+                closeConfirmModal();
+                if (cb) cb(); // ✅ Вызываем сохранённый callback
+            };
+        }
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+            confirmCallback = null;
+        }
+
+        function showNotification(text, type = 'success') {
+            const notif = document.createElement('div');
+            notif.className = `notification notification-${type}`;
+            notif.textContent = text;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.classList.add('show'), 10);
+            setTimeout(() => {
+                notif.classList.remove('show');
+                setTimeout(() => notif.remove(), 300);
+            }, 3000);
+        }
+        function exportToCSV() {
+            const products = document.querySelectorAll('.product-card');
+            let csv = 'Название;Модель;Бренд;Категория;Цена;Остаток\n';
+            products.forEach(card => {
+                const name = card.querySelector('.product-title').textContent;
+                const model = card.querySelector('.product-model').textContent;
+                const brand = card.querySelectorAll('.spec-value')[0]?.textContent || '';
+                const category = card.querySelector('.product-category').textContent;
+                const price = card.querySelector('.product-price').textContent;
+                const stock = card.querySelector('.badge-available')?.textContent || 'Нет в наличии';
+                csv += `"${name}";"${model}";"${brand}";"${category}";"${price}";"${stock}"\n`;
+            });
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'catalog_export.csv';
+            link.click();
+            showNotification('Каталог экспортирован!', 'success');
+        }
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+            if (e.target.id === 'confirmModal') closeConfirmModal();
+        });
+        loadFilterOptions();
+        applyFilters();
+    </script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЭлектроНИКА</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="logo.svg">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo-area">ЭлектроНИКА</div>
+        <ul class="nav-menu">
+            <li onclick="window.location.href='catalog.html'">Каталог</li>
+            <li onclick="window.location.href='sales.html'">Продажи</li>
+            <li onclick="window.location.href='warranty.html'">Гарантии</li>
+            <li onclick="window.location.href='reports.html'">Отчёты</li>
+            <li id="warehouseTab" style="display:none;" onclick="window.location.href='warehouse.html'">Склад</li>
+            <li class="active" onclick="window.location.href='users.html'">Пользователи</li>
+        </ul>
+        <div class="user-bottom">
+            <div class="user-name" id="userNameDisplay">Загрузка...</div>
+            <button class="btn-logout" onclick="logout()">Выйти</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Управление пользователями</h1>
+            <button class="btn-add" onclick="toggleForm()">+ Добавить пользователя</button>
+        </div>
+        <div class="form-panel" id="createForm">
+            <h3 style="margin-bottom: 15px; color: #333;">Новый пользователь</h3>
+            <div class="form-group">
+                <label>ФИО:</label>
+                <input type="text" id="newFullName" placeholder="Иванов Иван Иванович">
+            </div>
+            <div class="form-group">
+                <label>Логин:</label>
+                <input type="text" id="newLogin" placeholder="ivanov">
+            </div>
+            <div class="form-group">
+                <label>Пароль:</label>
+                <input type="password" id="newPassword" placeholder="Минимум 6 символов">
+            </div>
+            <div class="form-group">
+                <label>Роль:</label>
+                <select id="newRole">
+                    <option value="Seller">Продавец</option>
+                    <option value="Admin">Администратор</option>
+                </select>
+            </div>
+            <button class="btn-primary" onclick="createUser()" style="padding: 12px 25px;">Создать</button>
+            <button onclick="toggleForm()" style="background:none; border:none; color:#888; cursor:pointer; margin-left:10px;">Отмена</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>ФИО</th>
+                    <th>Логин</th>
+                    <th>Роль</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody">
+                <tr><td colspan="6" style="text-align:center;">Загрузка...</td></tr>
+            </tbody>
+        </table>
+    </main>
+
+    <!-- Модальное окно редактирования пользователя -->
+    <div class="modal-overlay" id="editUserModal">
+        <div class="modal-window" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>✏️ Редактирование пользователя</h2>
+                <button class="modal-close" onclick="closeEditUser()">✕</button>
+            </div>
+            <div style="padding: 25px;">
+                <input type="hidden" id="editUserId">
+                <div class="form-group">
+                    <label>ФИО</label>
+                    <input type="text" id="editFullName">
+                </div>
+                <div class="form-group">
+                    <label>Роль</label>
+                    <select id="editRole">
+                        <option value="Seller">Продавец</option>
+                        <option value="Admin">Администратор</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Новый пароль (оставьте пустым, чтобы не менять)</label>
+                    <input type="password" id="editNewPassword" placeholder="Минимум 6 символов">
+                </div>
+            </div>
+            <div style="padding: 15px 25px 25px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn-primary" onclick="saveEditUser()">💾 Сохранить</button>
+                <button class="btn-secondary" onclick="closeEditUser()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        if (!token) window.location.href = 'index.html';
+        if (role !== 'Admin') window.location.href = 'catalog.html';
+        document.getElementById('userNameDisplay').textContent = `${localStorage.getItem('fullName')} (Админ)`;
+        document.getElementById('warehouseTab').style.display = 'flex';
+
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+        function toggleForm() { document.getElementById('createForm').classList.toggle('active'); }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/Users', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const users = await response.json();
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = '';
+                users.forEach(u => {
+                    const statusClass = u.isBlocked ? 'status-banned' : 'status-active';
+                    const statusText = u.isBlocked ? 'Заблокирован' : 'Активен';
+                    const btnClass = u.isBlocked ? 'btn-unblock' : 'btn-block';
+                    const btnText = u.isBlocked ? 'Разблокировать' : 'Заблокировать';
+                    tbody.innerHTML += `
+                            <tr>
+                                <td>${u.id}</td>
+                                <td>${u.fullName}</td>
+                                <td>${u.login}</td>
+                                <td><span class="badge">${u.role}</span></td>
+                                <td class="${statusClass}">${statusText}</td>
+                                <td>
+                                    <button onclick="openEditUser(${u.id}, '${u.fullName.replace(/'/g, "\\'")}', '${u.role}')" style="padding: 8px 12px; background: #f59e0b; color: white; border: none; border-radius: 6px; cursor: pointer; margin-right: 5px;">✏️</button>
+                                    <button class="${btnClass}" onclick="toggleBlock(${u.id})">${btnText}</button>
+                                    <button class="btn-block" style="background:#ef4444; margin-left:5px;" onclick="deleteUser(${u.id})">Удалить</button>
+                                </td>
+                            </tr>
+                        `;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function createUser() {
+            const fullName = document.getElementById('newFullName').value.trim();
+            const login = document.getElementById('newLogin').value.trim();
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+            if (!fullName || !login || !password) {
+                showNotification('Заполните все поля', 'error');
+                return;
+            }
+            try {
+                const response = await fetch('/api/Users', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ login, password, fullName, role })
+                });
+                if (response.ok) {
+                    showNotification('Пользователь создан!', 'success');
+                    toggleForm();
+                    document.getElementById('newFullName').value = '';
+                    document.getElementById('newLogin').value = '';
+                    document.getElementById('newPassword').value = '';
+                    loadUsers();
+                } else {
+                    const err = await response.json();
+                    if (err.message && err.message.includes('Логин уже занят')) {
+                        showNotification('⚠️ Логин "' + login + '" уже существует! Выберите другой.', 'error');
+                    } else {
+                        showNotification('Ошибка: ' + (err.message || 'Не удалось создать пользователя'), 'error');
+                    }
+                }
+            } catch (error) {
+                showNotification('Ошибка соединения с сервером', 'error');
+            }
+        }
+
+        function openEditUser(id, fullName, userRole) {
+            document.getElementById('editUserId').value = id;
+            document.getElementById('editFullName').value = fullName;
+            document.getElementById('editRole').value = userRole;
+            document.getElementById('editNewPassword').value = '';
+            document.getElementById('editUserModal').classList.add('active');
+        }
+
+        function closeEditUser() {
+            document.getElementById('editUserModal').classList.remove('active');
+        }
+
+        async function saveEditUser() {
+            const id = parseInt(document.getElementById('editUserId').value);
+            const dto = {
+                fullName: document.getElementById('editFullName').value.trim(),
+                role: document.getElementById('editRole').value,
+                newPassword: document.getElementById('editNewPassword').value || null
+            };
+
+            try {
+                const response = await fetch(`/api/Users/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(dto)
+                });
+
+                if (response.ok) {
+                    showNotification('✅ Пользователь обновлён', 'success');
+                    closeEditUser();
+                    loadUsers();
+                } else {
+                    const err = await response.json();
+                    showNotification('Ошибка: ' + (err.message || 'Не удалось обновить'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка соединения', 'error');
+            }
+        }
+
+        async function toggleBlock(userId) {
+            try {
+                const response = await fetch(`/api/Users/${userId}/block`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) loadUsers();
+            } catch (e) { console.error(e); }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Вы уверены, что хотите удалить этого пользователя?')) return;
+            try {
+                const response = await fetch(`/api/Users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    showNotification('Пользователь удалён', 'success');
+                    loadUsers();
+                } else {
+                    const err = await response.json();
+                    showNotification('Ошибка: ' + (err.message || 'Не удалось удалить'), 'error');
+                }
+            } catch (e) { showNotification('Ошибка сервера', 'error'); }
+        }
+
+        function showNotification(text, type = 'success') {
+            const notif = document.createElement('div');
+            notif.className = `notification notification-${type}`;
+            notif.textContent = text;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.classList.add('show'), 10);
+            setTimeout(() => {
+                notif.classList.remove('show');
+                setTimeout(() => notif.remove(), 300);
+            }, 3000);
+        }
+
+        document.getElementById('editUserModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editUserModal') closeEditUser();
+        });
+
+        loadUsers();
+    </script>
+</body>
+</html>

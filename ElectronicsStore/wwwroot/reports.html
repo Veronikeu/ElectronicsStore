@@ -1,0 +1,630 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЭлектроНИКА</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="logo.svg">
+    <style>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #fff;
+            padding: 30px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            border-left: 5px solid #7e22ce;
+        }
+
+            .stat-card.green {
+                border-left-color: #10b981;
+            }
+
+            .stat-card.blue {
+                border-left-color: #3b82f6;
+            }
+
+            .stat-card.orange {
+                border-left-color: #f59e0b;
+            }
+
+        .stat-title {
+            color: #666;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #4c1d95;
+        }
+
+        .plan-card {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            margin-bottom: 30px;
+            border-left: 5px solid #7e22ce;
+        }
+
+        .plan-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .plan-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #4c1d95;
+        }
+
+        .plan-percent {
+            font-size: 24px;
+            font-weight: bold;
+            color: #7e22ce;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #f3e8ff;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7e22ce, #a78bfa);
+            border-radius: 10px;
+            transition: width 0.5s;
+        }
+
+            .progress-fill.over {
+                background: linear-gradient(90deg, #10b981, #34d399);
+            }
+
+        .plan-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+        }
+
+            .plan-details strong {
+                color: #4c1d95;
+            }
+
+        .chart-card {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            margin-bottom: 30px;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #4c1d95;
+            margin-bottom: 20px;
+        }
+
+        .chart-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 15px;
+            height: 200px;
+            padding: 20px 0;
+            border-bottom: 2px solid #f3e8ff;
+        }
+
+        .chart-bar-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .chart-bar-value {
+            font-size: 13px;
+            font-weight: bold;
+            color: #7e22ce;
+            margin-bottom: 5px;
+        }
+
+        .chart-bar {
+            width: 100%;
+            max-width: 60px;
+            background: linear-gradient(180deg, #a78bfa, #7e22ce);
+            border-radius: 8px 8px 0 0;
+            transition: height 0.5s;
+            min-height: 5px;
+        }
+
+        .chart-bar-label {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #666;
+            text-align: center;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            margin-bottom: 20px;
+        }
+
+            .data-table th, .data-table td {
+                padding: 15px 20px;
+                text-align: left;
+                border-bottom: 1px solid #f3e8ff;
+            }
+
+            .data-table th {
+                background-color: #f8f5fd;
+                color: #5b21b6;
+                font-weight: 600;
+            }
+
+            .data-table tr:hover {
+                background-color: #faf8fd;
+            }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #4c1d95;
+            margin: 30px 0 20px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 15px;
+            border-bottom: 1px solid #f3e8ff;
+        }
+
+            .stats-row:last-child {
+                border-bottom: none;
+            }
+
+            .stats-row .label {
+                font-weight: 600;
+                color: #4c1d95;
+            }
+
+            .stats-row .value {
+                color: #333;
+            }
+
+        .warranty-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .warranty-stat {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            text-align: center;
+        }
+
+            .warranty-stat .count {
+                font-size: 28px;
+                font-weight: bold;
+                color: #4c1d95;
+            }
+
+            .warranty-stat .label {
+                font-size: 13px;
+                color: #666;
+                margin-top: 5px;
+            }
+
+        .badge-new {
+            background: #fef08a;
+            color: #854d0e;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .badge-repair {
+            background: #bfdbfe;
+            color: #1e3a8a;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .badge-done {
+            background: #bbf7d0;
+            color: #166534;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .badge-refused {
+            background: #fecaca;
+            color: #991b1b;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo-area">ЭлектроНИКА</div>
+        <ul class="nav-menu">
+            <li onclick="window.location.href='catalog.html'">Каталог</li>
+            <li onclick="window.location.href='sales.html'">Продажи</li>
+            <li onclick="window.location.href='warranty.html'">Гарантии</li>
+            <li class="active" onclick="window.location.href='reports.html'">Отчёты</li>
+            <li id="warehouseTab" style="display:none;" onclick="window.location.href='warehouse.html'">Склад</li>
+            <li id="adminTab" style="display:none;" onclick="window.location.href='users.html'">Пользователи</li>
+        </ul>
+        <div class="user-bottom">
+            <div class="user-name" id="userNameDisplay">Загрузка...</div>
+            <button class="btn-logout" onclick="logout()">Выйти</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Отчёты и статистика</h1>
+            <div class="header-actions">
+                <span style="color:#666; font-size:14px;" id="currentMonthLabel"></span>
+            </div>
+        </div>
+
+        <div class="plan-card">
+            <div class="plan-header">
+                <div>
+                    <div class="plan-title">📊 План продаж на текущий месяц</div>
+                    <div style="font-size:13px; color:#888; margin-top:5px;">Осталось дней: <strong id="daysLeft">0</strong></div>
+                </div>
+                <div class="plan-percent" id="planPercent">0%</div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <div class="plan-details">
+                <div>Продано: <strong id="planCurrent">0 ₽</strong></div>
+                <div>План: <strong id="planTarget">0 ₽</strong></div>
+                <div>Осталось: <strong id="planRemaining">0 ₽</strong></div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-title">Выручка за год</div>
+                <div class="stat-value" id="yearRevenue">0 ₽</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-title">Выручка за месяц</div>
+                <div class="stat-value" id="monthRevenue">0 ₽</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-title">Средний чек</div>
+                <div class="stat-value" id="averageCheck">0 ₽</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-title">Количество продаж</div>
+                <div class="stat-value" id="totalSalesCount">0</div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-title">📈 Продажи по неделям текущего месяца</div>
+            <div class="chart-bars" id="weeklyChart">
+                <div style="text-align:center; color:#888; width:100%; padding: 80px 0;">Загрузка...</div>
+            </div>
+        </div>
+
+        <div class="section-title">📊 Детальная статистика</div>
+
+        <div class="chart-card">
+            <div class="chart-title">🏷️ Продажи по категориям</div>
+            <div id="categoryStats" style="padding: 10px 0;">
+                <div style="text-align:center; color:#888;">Загрузка...</div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-title">🏢 Продажи по брендам</div>
+            <div id="brandStats" style="padding: 10px 0;">
+                <div style="text-align:center; color:#888;">Загрузка...</div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-title">💰 Топ-5 самых дорогих продаж</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Товар</th>
+                        <th>Покупатель</th>
+                        <th>Сумма</th>
+                        <th>Дата</th>
+                    </tr>
+                </thead>
+                <tbody id="expensiveSalesBody">
+                    <tr><td colspan="4" style="text-align:center;">Загрузка...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="adminStatsBlock" style="display:none;">
+            <div class="section-title">👥 Статистика по продавцам</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Продавец</th>
+                        <th>Количество чеков</th>
+                        <th>Выручка</th>
+                        <th>Средний чек</th>
+                    </tr>
+                </thead>
+                <tbody id="sellerStatsBody">
+                    <tr><td colspan="4" style="text-align:center;">Загрузка...</td></tr>
+                </tbody>
+            </table>
+
+            <div class="section-title">🏆 Топ-5 продаваемых товаров</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Модель</th>
+                        <th>Количество продаж</th>
+                    </tr>
+                </thead>
+                <tbody id="topProductsBody">
+                    <tr><td colspan="2" style="text-align:center;">Загрузка...</td></tr>
+                </tbody>
+            </table>
+
+            <div class="section-title">🛠 Статистика гарантийных обращений</div>
+            <div class="warranty-stats" id="warrantyStats">
+                <div style="text-align:center; color:#888; width:100%;">Загрузка...</div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        const fullName = localStorage.getItem('fullName');
+        if (!token) window.location.href = 'index.html';
+
+        document.getElementById('userNameDisplay').textContent = `${fullName} (${role === 'Admin' ? 'Админ' : 'Продавец'})`;
+        if (role === 'Admin') {
+            document.getElementById('adminTab').style.display = 'flex';
+            document.getElementById('warehouseTab').style.display = 'flex';
+            document.getElementById('adminStatsBlock').style.display = 'block';
+        }
+
+        const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+        const now = new Date();
+        document.getElementById('currentMonthLabel').textContent = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+        function formatMoney(v) { return Math.round(v).toLocaleString('ru-RU') + ' ₽'; }
+
+        async function loadYearly() {
+            try {
+                const response = await fetch('/api/Reports/yearly', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('yearRevenue').textContent = formatMoney(data.totalSum);
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadSummary() {
+            try {
+                const response = await fetch('/api/Reports/summary', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('totalSalesCount').textContent = data.count;
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadPlan() {
+            try {
+                const response = await fetch('/api/Reports/plan', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('planPercent').textContent = data.percent + '%';
+                    document.getElementById('planCurrent').textContent = formatMoney(data.currentSum);
+                    document.getElementById('planTarget').textContent = formatMoney(data.monthlyTarget);
+                    document.getElementById('planRemaining').textContent = formatMoney(data.remaining);
+                    document.getElementById('daysLeft').textContent = data.daysLeft;
+                    const fill = document.getElementById('progressFill');
+                    const width = Math.min(100, data.percent);
+                    fill.style.width = width + '%';
+                    if (data.percent >= 100) {
+                        fill.classList.add('over');
+                        document.getElementById('planPercent').textContent = '✓ Выполнено!';
+                    }
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadAverageCheck() {
+            try {
+                const response = await fetch('/api/Reports/average-check', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('averageCheck').textContent = formatMoney(data.average);
+                    document.getElementById('monthRevenue').textContent = formatMoney(data.total);
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadWeekly() {
+            try {
+                const response = await fetch('/api/Reports/weekly', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    const weeks = await response.json();
+                    const maxSum = Math.max(...weeks.map(w => w.sum), 1);
+                    const chart = document.getElementById('weeklyChart');
+                    chart.innerHTML = '';
+                    weeks.forEach(w => {
+                        const height = (w.sum / maxSum) * 100;
+                        const barWrap = document.createElement('div');
+                        barWrap.className = 'chart-bar-wrap';
+                        barWrap.innerHTML = `
+                                <div class="chart-bar-value">${formatMoney(w.sum)}</div>
+                                <div class="chart-bar" style="height: ${height}%"></div>
+                                <div class="chart-bar-label">${w.week}<br><small>${w.count} прод.</small></div>
+                            `;
+                        chart.appendChild(barWrap);
+                    });
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadDetailedStats() {
+            try {
+                const response = await fetch('/api/Reports/detailed', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    const data = await response.json();
+                    const categoryDiv = document.getElementById('categoryStats');
+                    if (data.byCategory && data.byCategory.length > 0) {
+                        categoryDiv.innerHTML = data.byCategory.map(cat => `
+                                <div class="stats-row">
+                                    <span class="label">${cat.category}</span>
+                                    <span class="value">${cat.count} шт. | ${formatMoney(cat.sum)}</span>
+                                </div>
+                            `).join('');
+                    } else {
+                        categoryDiv.innerHTML = '<div style="text-align:center; color:#888; padding: 20px;">Нет данных</div>';
+                    }
+                    const brandDiv = document.getElementById('brandStats');
+                    if (data.byBrand && data.byBrand.length > 0) {
+                        brandDiv.innerHTML = data.byBrand.map(brand => `
+                                <div class="stats-row">
+                                    <span class="label">${brand.brand}</span>
+                                    <span class="value">${brand.count} шт. | ${formatMoney(brand.sum)}</span>
+                                </div>
+                            `).join('');
+                    } else {
+                        brandDiv.innerHTML = '<div style="text-align:center; color:#888; padding: 20px;">Нет данных</div>';
+                    }
+                    const expensiveBody = document.getElementById('expensiveSalesBody');
+                    if (data.expensiveSales && data.expensiveSales.length > 0) {
+                        expensiveBody.innerHTML = data.expensiveSales.map(sale => `
+                                <tr>
+                                    <td><strong>${sale.product}</strong></td>
+                                    <td>${sale.buyer}</td>
+                                    <td style="font-weight:bold; color:#7e22ce;">${formatMoney(sale.sum)}</td>
+                                    <td>${new Date(sale.date).toLocaleDateString('ru-RU')}</td>
+                                </tr>
+                            `).join('');
+                    } else {
+                        expensiveBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Нет данных</td></tr>';
+                    }
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadAdminStats() {
+            if (role !== 'Admin') return;
+            try {
+                const sellersRes = await fetch('/api/Reports/by-sellers', { headers: { 'Authorization': `Bearer ${token}` } });
+                const sellers = await sellersRes.json();
+                const sellersBody = document.getElementById('sellerStatsBody');
+                sellersBody.innerHTML = '';
+                sellers.forEach(s => {
+                    const avg = s.count > 0 ? s.totalSum / s.count : 0;
+                    sellersBody.innerHTML += `
+                            <tr>
+                                <td><strong>${s.sellerName}</strong></td>
+                                <td>${s.count}</td>
+                                <td style="font-weight:bold; color:#7e22ce;">${formatMoney(s.totalSum)}</td>
+                                <td>${formatMoney(avg)}</td>
+                            </tr>
+                        `;
+                });
+                const topRes = await fetch('/api/Reports/top-products', { headers: { 'Authorization': `Bearer ${token}` } });
+                const topProducts = await topRes.json();
+                const topBody = document.getElementById('topProductsBody');
+                topBody.innerHTML = '';
+                topProducts.forEach((p, i) => {
+                    const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+                    topBody.innerHTML += `
+                            <tr>
+                                <td>${medals[i] || ''} ${p.model}</td>
+                                <td><strong>${p.count} шт.</strong></td>
+                            </tr>
+                        `;
+                });
+                const warrantyRes = await fetch('/api/Reports/warranty-stats', { headers: { 'Authorization': `Bearer ${token}` } });
+                const warranty = await warrantyRes.json();
+                const warrantyDiv = document.getElementById('warrantyStats');
+                warrantyDiv.innerHTML = '';
+                const statusLabels = {
+                    'Принято': { label: 'Принято', class: 'badge-new' },
+                    'В ремонте': { label: 'В ремонте', class: 'badge-repair' },
+                    'Выдано обратно': { label: 'Выдано', class: 'badge-done' },
+                    'Отказано': { label: 'Отказано', class: 'badge-refused' }
+                };
+                const statusOrder = ['Принято', 'В ремонте', 'Выдано обратно', 'Отказано'];
+                statusOrder.forEach(s => {
+                    const item = warranty.items.find(i => i.status === s);
+                    const count = item ? item.count : 0;
+                    const info = statusLabels[s];
+                    warrantyDiv.innerHTML += `
+                            <div class="warranty-stat">
+                                <div class="count">${count}</div>
+                                <div class="label"><span class="${info.class}">${info.label}</span></div>
+                            </div>
+                        `;
+                });
+                warrantyDiv.innerHTML += `
+                        <div class="warranty-stat" style="border-left: 4px solid #7e22ce;">
+                            <div class="count">${warranty.total}</div>
+                            <div class="label">Всего обращений</div>
+                        </div>
+                        <div class="warranty-stat" style="border-left: 4px solid #ef4444;">
+                            <div class="count">${warranty.refusePercent}%</div>
+                            <div class="label">Процент отказов</div>
+                        </div>
+                    `;
+            } catch (error) { console.error(error); }
+        }
+
+        loadYearly();
+        loadSummary();
+        loadPlan();
+        loadAverageCheck();
+        loadWeekly();
+        loadDetailedStats();
+        loadAdminStats();
+    </script>
+</body>
+</html>

@@ -1,0 +1,330 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЭлектроНИКА</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo-area">ЭлектроНИКА</div>
+        <ul class="nav-menu">
+            <li onclick="window.location.href='catalog.html'">Каталог</li>
+            <li onclick="window.location.href='sales.html'">Продажи</li>
+            <li class="active" onclick="window.location.href='warranty.html'">Гарантии</li>
+            <li onclick="window.location.href='reports.html'">Отчёты</li>
+            <li id="warehouseTab" style="display:none;" onclick="window.location.href='warehouse.html'">Склад</li>
+            <li id="adminTab" style="display:none;" onclick="window.location.href='users.html'">Пользователи</li>
+        </ul>
+        <div class="user-bottom">
+            <div class="user-name" id="userNameDisplay">Загрузка...</div>
+            <button class="btn-logout" onclick="logout()">Выйти</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Гарантийные обращения</h1>
+            <button class="btn-add" onclick="toggleForm()">+ Новое обращение</button>
+        </div>
+        <div class="filters-panel" style="margin-bottom: 20px;">
+            <div class="filter-row">
+                <input type="text" id="searchClaim" placeholder="Поиск по описанию или покупателю..."
+                       onkeypress="if(event.key === 'Enter') applyClaimFilters()">
+                <button class="btn-primary" onclick="applyClaimFilters()">Найти</button>
+                <button class="btn-secondary" onclick="resetClaimFilters()">Сбросить</button>
+            </div>
+            <div class="filter-row filter-extra">
+                <div class="filter-group">
+                    <label>Статус</label>
+                    <select id="filterStatus" onchange="applyClaimFilters()">
+                        <option value="">Все статусы</option>
+                        <option value="Принято">Принято</option>
+                        <option value="В ремонте">В ремонте</option>
+                        <option value="Выдано обратно">Выдано обратно</option>
+                        <option value="Отказано">Отказано</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Дата с</label>
+                    <input type="date" id="filterDateFrom" onchange="applyClaimFilters()">
+                </div>
+                <div class="filter-group">
+                    <label>Дата по</label>
+                    <input type="date" id="filterDateTo" onchange="applyClaimFilters()">
+                </div>
+            </div>
+        </div>
+        <div class="form-panel" id="createForm">
+            <h3 style="margin-bottom: 15px; color: #333;">Регистрация гарантийного случая</h3>
+            <div class="form-group">
+                <label>Выберите продажу:</label>
+                <select id="saleSelect"><option value="">Загрузка...</option></select>
+            </div>
+            <div class="form-group">
+                <label>Описание неисправности:</label>
+                <textarea id="descriptionInput" rows="3" placeholder="Например: не включается, разбит экран..."></textarea>
+            </div>
+            <button class="btn-primary" onclick="createClaim()" style="padding: 12px 25px;">Создать обращение</button>
+            <button onclick="toggleForm()" style="background:none; border:none; color:#888; cursor:pointer; margin-left:10px;">Отмена</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Товар (Серийный номер)</th>
+                    <th>Покупатель</th>
+                    <th>Описание проблемы</th>
+                    <th>Статус</th>
+                    <th>Быстрый статус</th>
+                </tr>
+            </thead>
+            <tbody id="claimsTableBody">
+                <tr><td colspan="6" style="text-align:center;">Загрузка...</td></tr>
+            </tbody>
+        </table>
+    </main>
+    <!-- Модальное окно редактирования обращения -->
+    <div class="modal-overlay" id="editClaimModal">
+        <div class="modal-window" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>✏️ Редактирование обращения</h2>
+                <button class="modal-close" onclick="closeEditClaim()">✕</button>
+            </div>
+            <div style="padding: 25px;">
+                <input type="hidden" id="editClaimId">
+                <div class="form-group">
+                    <label>Описание неисправности</label>
+                    <textarea id="editClaimDesc" rows="4" style="width:100%; padding:12px; border:2px solid #e9d5ff; border-radius:8px; font-family:inherit;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Статус</label>
+                    <select id="editClaimStatus" style="width:100%; padding:12px; border:2px solid #e9d5ff; border-radius:8px;">
+                        <option value="Принято">Принято</option>
+                        <option value="В ремонте">В ремонте</option>
+                        <option value="Выдано обратно">Выдано обратно</option>
+                        <option value="Отказано">Отказано</option>
+                    </select>
+                </div>
+            </div>
+            <div style="padding: 15px 25px 25px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn-primary" onclick="saveEditClaim()">💾 Сохранить</button>
+                <button class="btn-secondary" onclick="closeEditClaim()">Отмена</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        const fullName = localStorage.getItem('fullName');
+        if (!token) window.location.href = 'index.html';
+        document.getElementById('userNameDisplay').textContent =
+            `${fullName} (${role === 'Admin' ? 'Админ' : 'Продавец'})`;
+        if (role === 'Admin') {
+            document.getElementById('adminTab').style.display = 'flex';
+            document.getElementById('warehouseTab').style.display = 'flex';
+        }
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+        function toggleForm() {
+            document.getElementById('createForm').classList.toggle('active');
+        }
+        let allClaims = [];
+        let currentClaimId = null;
+        async function loadClaims() {
+            try {
+                const response = await fetch('/api/Warranty', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.status === 401) { logout(); return; }
+                allClaims = await response.json();
+                applyClaimFilters();
+            } catch (error) {
+                console.error(error);
+                document.getElementById('claimsTableBody').innerHTML =
+                    '<tr><td colspan="6" style="text-align:center; color:red;">Ошибка загрузки данных</td></tr>';
+            }
+        }
+        function applyClaimFilters() {
+            const search = document.getElementById('searchClaim').value.toLowerCase();
+            const status = document.getElementById('filterStatus').value;
+            const dateFrom = document.getElementById('filterDateFrom').value;
+            const dateTo = document.getElementById('filterDateTo').value;
+            let filtered = allClaims.filter(claim => {
+                const matchSearch = !search ||
+                    claim.description.toLowerCase().includes(search) ||
+                    (claim.sale && claim.sale.buyerFullName.toLowerCase().includes(search));
+                const matchStatus = !status || claim.status === status;
+                const claimDate = new Date(claim.createdAt);
+                const matchDateFrom = !dateFrom || claimDate >= new Date(dateFrom);
+                const matchDateTo = !dateTo || claimDate <= new Date(dateTo + 'T23:59:59');
+                return matchSearch && matchStatus && matchDateFrom && matchDateTo;
+            });
+            renderClaims(filtered);
+        }
+        function resetClaimFilters() {
+            document.getElementById('searchClaim').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterDateFrom').value = '';
+            document.getElementById('filterDateTo').value = '';
+            applyClaimFilters();
+        }
+        function getStatusClass(status) {
+            if (status === 'Принято') return 'status-new';
+            if (status === 'В ремонте') return 'status-repair';
+            if (status === 'Выдано обратно') return 'status-done';
+            if (status === 'Отказано') return 'status-refused';
+            return '';
+        }
+        function renderClaims(claims) {
+            const tbody = document.getElementById('claimsTableBody');
+            tbody.innerHTML = '';
+            if (claims.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 30px;">Обращений не найдено</td></tr>';
+                return;
+            }
+            claims.forEach(claim => {
+                const date = new Date(claim.createdAt).toLocaleDateString('ru-RU');
+                const sale = claim.sale;
+                const productName = sale && sale.product
+                    ? `${sale.product.name} ${sale.product.model} (${sale.product.serialNumber})`
+                    : 'Нет данных';
+                const buyer = sale ? sale.buyerFullName : 'Нет данных';
+                const statusClass = getStatusClass(claim.status);
+                const statusOptions = ['Принято', 'В ремонте', 'Выдано обратно', 'Отказано']
+                    .map(s => `<option value="${s}" ${claim.status === s ? 'selected' : ''}>${s}</option>`)
+                    .join('');
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                        <td>${date}</td>
+                        <td>${productName}</td>
+                        <td>${buyer}</td>
+                        <td>${claim.description}</td>
+                        <td><span class="badge ${statusClass}">${claim.status}</span></td>
+                        <td>
+                            <select onchange="updateStatus(${claim.id}, this.value)" style="padding: 6px 10px; border-radius: 6px; border: 2px solid #e9d5ff; cursor: pointer;">
+                                ${statusOptions}
+                            </select>
+                        </td>
+                    `;
+                tbody.appendChild(row);
+            });
+        }
+        async function loadSalesForSelect() {
+            try {
+                const response = await fetch('/api/Sales', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const sales = await response.json();
+                const select = document.getElementById('saleSelect');
+                select.innerHTML = '<option value="">-- Выберите продажу --</option>';
+                sales.forEach(sale => {
+                    const text = `${new Date(sale.saleDate).toLocaleDateString('ru-RU')} | ${sale.productName ? sale.productName + ' ' + sale.productModel : (sale.product ? sale.product.name + ' ' + sale.product.model : 'Товар')} | ${sale.buyerFullName}`;
+                    select.innerHTML += `<option value="${sale.id}">${text}</option>`;
+                });
+            } catch (error) { console.error(error); }
+        }
+        async function createClaim() {
+            const saleId = document.getElementById('saleSelect').value;
+            const description = document.getElementById('descriptionInput').value;
+            if (!saleId || !description) {
+                showNotification('Заполните все поля', 'error');
+                return;
+            }
+            try {
+                const response = await fetch('/api/Warranty', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ saleId: parseInt(saleId), description: description })
+                });
+                if (response.ok) {
+                    showNotification('Обращение создано!', 'success');
+                    toggleForm();
+                    document.getElementById('descriptionInput').value = '';
+                    loadClaims();
+                } else {
+                    const err = await response.json();
+                    showNotification('Ошибка: ' + (err.message || 'Не удалось создать'), 'error');
+                }
+            } catch (error) { showNotification('Ошибка сервера', 'error'); }
+        }
+        async function updateStatus(claimId, newStatus) {
+            try {
+                const response = await fetch(`/api/Warranty/${claimId}/status`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(newStatus)
+                });
+                if (response.ok) {
+                    showNotification('Статус обновлён', 'success');
+                    loadClaims();
+                } else {
+                    showNotification('Ошибка при смене статуса', 'error');
+                }
+            } catch (error) { showNotification('Ошибка сервера', 'error'); }
+        }
+        function openEditClaim(id, description, status) {
+            currentClaimId = id;
+            document.getElementById('editClaimId').value = id;
+            document.getElementById('editClaimDesc').value = description;
+            document.getElementById('editClaimStatus').value = status;
+            document.getElementById('editClaimModal').classList.add('active');
+        }
+        function closeEditClaim() {
+            document.getElementById('editClaimModal').classList.remove('active');
+            currentClaimId = null;
+        }
+        async function saveEditClaim() {
+            const dto = {
+                description: document.getElementById('editClaimDesc').value.trim(),
+                status: document.getElementById('editClaimStatus').value
+            };
+            if (!dto.description) {
+                showNotification('Введите описание', 'error');
+                return;
+            }
+            try {
+                const response = await fetch(`/api/Warranty/${currentClaimId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(dto)
+                });
+                if (response.ok) {
+                    showNotification('✅ Обращение обновлено', 'success');
+                    closeEditClaim();
+                    loadClaims();
+                } else {
+                    const err = await response.json();
+                    showNotification('Ошибка: ' + (err.message || 'Не удалось обновить'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка соединения', 'error');
+            }
+        }
+        function showNotification(text, type = 'success') {
+            const notif = document.createElement('div');
+            notif.className = `notification notification-${type}`;
+            notif.textContent = text;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.classList.add('show'), 10);
+            setTimeout(() => {
+                notif.classList.remove('show');
+                setTimeout(() => notif.remove(), 300);
+            }, 3000);
+        }
+        document.getElementById('editClaimModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editClaimModal') closeEditClaim();
+        });
+        loadClaims();
+        loadSalesForSelect();
+    </script>
+</body>
+</html>

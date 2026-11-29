@@ -1,0 +1,628 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Продажи - ЭлектроНИКА</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo-area">ЭлектроНИКА</div>
+        <ul class="nav-menu">
+            <li onclick="window.location.href='catalog.html'">Каталог</li>
+            <li class="active" onclick="window.location.href='sales.html'">Продажи</li>
+            <li onclick="window.location.href='warranty.html'">Гарантии</li>
+            <li onclick="window.location.href='reports.html'">Отчёты</li>
+            <li id="warehouseTab" style="display:none;" onclick="window.location.href='warehouse.html'">Склад</li>
+            <li id="adminTab" style="display:none;" onclick="window.location.href='users.html'">Пользователи</li>
+        </ul>
+        <div class="user-bottom">
+            <div class="user-name" id="userNameDisplay">Загрузка...</div>
+            <button class="btn-logout" onclick="logout()">Выйти</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Оформление продажи</h1>
+        </div>
+        <div class="cart-section" style="background: white; padding: 25px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.04);">
+            <h2 style="color: #4c1d95; margin-bottom: 20px;">🛒 Корзина</h2>
+            <div id="cartItems">
+                <p style="text-align: center; color: #888; padding: 40px;">Корзина пуста. Добавьте товары из каталога.</p>
+            </div>
+            <div id="cartTotal" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 2px solid #f3e8ff;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 18px; font-weight: bold; color: #4c1d95;">Итого:</span>
+                    <span id="totalSum" style="font-size: 24px; font-weight: bold; color: #7e22ce;">0 ₽</span>
+                </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button class="btn-primary" onclick="confirmSale()" style="padding: 14px 30px; font-size: 16px;">Оформить продажу</button>
+                <button class="btn-secondary" onclick="clearCart()" style="padding: 14px 30px; font-size: 16px;">Очистить корзину</button>
+            </div>
+        </div>
+        <div class="buyer-form" id="buyerForm" style="display: none; background: white; padding: 25px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.04);">
+            <h2 style="color: #4c1d95; margin-bottom: 20px;">Данные покупателя</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="form-group">
+                    <label for="buyerName">ФИО покупателя *</label>
+                    <input type="text" id="buyerName" placeholder="Иванов Иван Иванович" required>
+                </div>
+                <div class="form-group">
+                    <label for="buyerPhone">Телефон *</label>
+                    <input type="tel" id="buyerPhone" placeholder="+7 (999) 123-45-67" required>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="form-group">
+                    <label for="buyerEmail">Email</label>
+                    <input type="text" id="buyerEmail" placeholder="example@mail.ru" oninput="checkEmail()">
+                    <div id="emailError" style="display:none; color:#ef4444; font-size:13px; margin-top:5px;">⚠️ Введите @ в адресе email</div>
+                </div>
+                <div class="form-group">
+                    <label for="paymentMethod">Способ оплаты</label>
+                    <select id="paymentMethod" style="width: 100%; padding: 12px; border: 2px solid #e9d5ff; border-radius: 8px; font-size: 15px;">
+                        <option value="Наличные">Наличные</option>
+                        <option value="Карта">Банковская карта</option>
+                        <option value="Перевод">Банковский перевод</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="form-group">
+                    <label for="warrantyMonths">Гарантия (месяцев)</label>
+                    <input type="number" id="warrantyMonths" value="12" min="1" max="120">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="buyerComment">Комментарий к заказу</label>
+                <textarea id="buyerComment" rows="2" placeholder="Дополнительная информация..." style="width: 100%; padding: 12px; border: 2px solid #e9d5ff; border-radius: 8px; font-size: 15px; font-family: inherit; resize: vertical;"></textarea>
+            </div>
+        </div>
+        <div class="sales-history">
+            <h2 style="color: #4c1d95; margin-bottom: 20px;">История продаж</h2>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Дата и время</th>
+                        <th>Товар</th>
+                        <th>Покупатель</th>
+                        <th>Продавец</th>
+                        <th>Сумма</th>
+                        <th>Гарантия до</th>
+                    </tr>
+                </thead>
+                <tbody id="salesTableBody">
+                    <tr><td colspan="6" style="text-align:center;">Загрузка...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+    <!-- Модальное окно деталей продажи -->
+    <div class="modal-overlay" id="saleDetailModal">
+        <div class="modal-window" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>📋 Детали продажи</h2>
+                <button class="modal-close" onclick="closeSaleDetail()">✕</button>
+            </div>
+            <div id="saleDetailContent" style="padding: 20px;"></div>
+            <div style="padding: 15px 25px 25px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn-warning" onclick="openEditSale()" id="btnEditSale" style="background:#f59e0b; color:white; border:none; padding:10px 18px; border-radius:8px; cursor:pointer;">✏️ Редактировать</button>
+                <button class="btn-danger" onclick="deleteSale()" id="btnDeleteSale" style="background:#ef4444; color:white; border:none; padding:10px 18px; border-radius:8px; cursor:pointer;">🗑️ Удалить</button>
+                <button class="btn-secondary" onclick="closeSaleDetail()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+    <!-- Модальное окно редактирования продажи -->
+    <div class="modal-overlay" id="editSaleModal">
+        <div class="modal-window" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>✏️ Редактирование продажи</h2>
+                <button class="modal-close" onclick="closeEditSale()">✕</button>
+            </div>
+            <div style="padding: 25px;">
+                <div class="form-group">
+                    <label>ФИО покупателя</label>
+                    <input type="text" id="editBuyerName">
+                </div>
+                <div class="form-group">
+                    <label>Телефон</label>
+                    <input type="tel" id="editBuyerPhone">
+                </div>
+                <div class="form-group">
+                    <label>Сумма (₽)</label>
+                    <input type="number" id="editSaleSum" min="0">
+                </div>
+            </div>
+            <div style="padding: 15px 25px 25px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn-primary" onclick="saveEditSale()">💾 Сохранить</button>
+                <button class="btn-secondary" onclick="closeEditSale()">Отмена</button>
+            </div>
+        </div>
+    </div>
+    <!-- Модальное окно подтверждения -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-window" style="max-width: 400px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #7e22ce, #5b21b6);">
+                <h2>Подтверждение действия</h2>
+                <button class="modal-close" onclick="closeConfirmModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="confirmMessage" style="font-size: 15px; line-height: 1.6; color: #333;"></div>
+            </div>
+            <div class="modal-footer" style="padding: 15px 25px 25px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn-secondary" onclick="closeConfirmModal()">Отмена</button>
+                <button class="btn-primary" id="confirmYesBtn">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        const fullName = localStorage.getItem('fullName');
+        if (!token) window.location.href = 'index.html';
+        document.getElementById('userNameDisplay').textContent =
+            `${fullName} (${role === 'Admin' ? 'Админ' : 'Продавец'})`;
+        if (role === 'Admin') {
+            document.getElementById('adminTab').style.display = 'flex';
+            document.getElementById('warehouseTab').style.display = 'flex';
+        }
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+        let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+        let currentSaleId = null;
+        let confirmCallback = null;
+
+        // ✅ Проверка email на наличие @
+        function checkEmail() {
+            const email = document.getElementById('buyerEmail').value.trim();
+            const errorDiv = document.getElementById('emailError');
+            if (email && !email.includes('@')) {
+                errorDiv.style.display = 'block';
+                document.getElementById('buyerEmail').style.borderColor = '#ef4444';
+                return false;
+            }
+            errorDiv.style.display = 'none';
+            document.getElementById('buyerEmail').style.borderColor = '#e9d5ff';
+            return true;
+        }
+
+        function parseDate(dateStr) {
+            if (!dateStr) return null;
+            let s = dateStr;
+            const hasTime = s.includes('T');
+            if (hasTime && !s.includes('Z') && !/[+-]\d{2}:?\d{2}$/.test(s)) {
+                s += 'Z';
+            }
+            return new Date(s);
+        }
+        function formatDateTime(dateStr) {
+            const d = parseDate(dateStr);
+            if (!d) return '—';
+            return d.toLocaleString('ru-RU', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+        function formatDate(dateStr) {
+            const d = parseDate(dateStr);
+            if (!d) return '—';
+            return d.toLocaleDateString('ru-RU');
+        }
+
+        // ✅ Рендер корзины
+        function renderCart() {
+            const cartItems = document.getElementById('cartItems');
+            const cartTotal = document.getElementById('cartTotal');
+            const buyerForm = document.getElementById('buyerForm');
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<p style="text-align: center; color: #888; padding: 40px;">Корзина пуста. Добавьте товары из каталога.</p>';
+                cartTotal.style.display = 'none';
+                buyerForm.style.display = 'none';
+                return;
+            }
+            let html = '<div style="display: grid; gap: 15px;">';
+            let total = 0;
+            cart.forEach((item, index) => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                html += `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #f8f5fd; border-radius: 8px;">
+                            <div style="flex: 1;">
+                                <div style="font-weight: bold; color: #4c1d95;">${item.name}</div>
+                                <div style="font-size: 14px; color: #6b7280;">${item.model}</div>
+                                <div style="font-size: 14px; margin-top: 5px;">
+                                    Количество:
+                                    <button onclick="changeQuantity(${index}, -1)" style="padding: 2px 8px; margin: 0 5px;">-</button>
+                                    <span>${item.quantity}</span>
+                                    <button onclick="changeQuantity(${index}, 1)" style="padding: 2px 8px; margin: 0 5px;">+</button>
+                                    <button onclick="removeFromCart(${index})" style="padding: 2px 8px; margin-left: 10px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer;">Удалить</button>
+                                </div>
+                            </div>
+                            <div style="font-size: 18px; font-weight: bold; color: #7e22ce;">${itemTotal.toLocaleString('ru-RU')} ₽</div>
+                        </div>
+                    `;
+            });
+            html += '</div>';
+            cartItems.innerHTML = html;
+            cartTotal.style.display = 'block';
+            buyerForm.style.display = 'block';
+            document.getElementById('totalSum').textContent = total.toLocaleString('ru-RU') + ' ₽';
+        }
+
+        // ✅ Изменение количества С ВЫЗОВОМ API (резерв/снятие резерва)
+        async function changeQuantity(index, delta) {
+            const item = cart[index];
+
+            if (delta > 0) {
+                try {
+                    const reserveRes = await fetch(`/api/Products/${item.productId}/reserve`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (!reserveRes.ok) {
+                        const err = await reserveRes.json();
+                        showNotification('⚠️ ' + (err.message || 'Не удалось зарезервировать товар'), 'error');
+                        return;
+                    }
+                } catch (e) {
+                    showNotification('Ошибка соединения', 'error');
+                    return;
+                }
+            } else if (delta < 0) {
+                try {
+                    await fetch(`/api/Products/${item.productId}/unreserve`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+
+            cart[index].quantity += delta;
+            if (cart[index].quantity <= 0) {
+                cart.splice(index, 1);
+            }
+
+            localStorage.setItem('cart', JSON.stringify(cart));
+            renderCart();
+
+            if (delta > 0) {
+                showNotification('✓ Количество увеличено', 'success');
+            } else if (delta < 0) {
+                showNotification('✓ Количество уменьшено, товар возвращён на склад', 'success');
+            }
+        }
+
+        // ✅ Удаление из корзины С ВЫЗОВОМ API
+        async function removeFromCart(index) {
+            const item = cart[index];
+
+            for (let i = 0; i < item.quantity; i++) {
+                try {
+                    await fetch(`/api/Products/${item.productId}/unreserve`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+
+            cart.splice(index, 1);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            renderCart();
+            showNotification(`✓ "${item.name}" удалён из корзины, товар возвращён на склад`, 'success');
+        }
+
+        // ✅ Очистка корзины С ВЫЗОВОМ API
+        function clearCart() {
+            showConfirm('Очистить корзину? Все товары вернутся на склад.', async () => {
+                for (const item of cart) {
+                    for (let i = 0; i < item.quantity; i++) {
+                        try {
+                            await fetch(`/api/Products/${item.productId}/unreserve`, {
+                                method: 'PUT',
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                        } catch (e) {
+                            console.error(e);
+                        }
+                    }
+                }
+
+                cart = [];
+                localStorage.setItem('cart', JSON.stringify(cart));
+                renderCart();
+                showNotification('✓ Корзина очищена, все товары возвращены на склад', 'success');
+            });
+        }
+
+        // ✅ Оформление продажи с проверкой email
+        async function confirmSale() {
+            const buyerName = document.getElementById('buyerName').value.trim();
+            const buyerPhone = document.getElementById('buyerPhone').value.trim();
+            const buyerEmail = document.getElementById('buyerEmail').value.trim();
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const buyerComment = document.getElementById('buyerComment').value.trim();
+            const warrantyMonths = parseInt(document.getElementById('warrantyMonths').value) || 12;
+
+            if (!buyerName) { showNotification('Введите ФИО покупателя', 'error'); return; }
+            if (!buyerPhone) { showNotification('Введите телефон покупателя', 'error'); return; }
+            if (!checkEmail()) { showNotification('В email нужен символ @', 'error'); return; }
+            if (cart.length === 0) { showNotification('Корзина пуста', 'error'); return; }
+
+            try {
+                const response = await fetch('/api/Sales/multi', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        items: cart.map(item => ({
+                            productId: item.productId,
+                            quantity: item.quantity
+                        })),
+                        buyerFullName: buyerName,
+                        buyerPhone: buyerPhone,
+                        buyerEmail: buyerEmail,
+                        paymentMethod: paymentMethod,
+                        buyerComment: buyerComment,
+                        warrantyMonths: warrantyMonths
+                    })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    showNotification(`✓ Продажа оформлена! Сумма: ${data.totalSum.toLocaleString('ru-RU')} ₽`, 'success');
+                    cart = [];
+                    localStorage.setItem('cart', JSON.stringify(cart));
+                    renderCart();
+                    document.getElementById('buyerName').value = '';
+                    document.getElementById('buyerPhone').value = '';
+                    document.getElementById('buyerEmail').value = '';
+                    document.getElementById('buyerComment').value = '';
+                    document.getElementById('warrantyMonths').value = '12';
+                    document.getElementById('paymentMethod').value = 'Наличные';
+                    // ✅ Сброс ошибки email
+                    document.getElementById('emailError').style.display = 'none';
+                    document.getElementById('buyerEmail').style.borderColor = '#e9d5ff';
+                    await loadSales();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Не удалось оформить продажу'), 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showNotification('Ошибка соединения с сервером', 'error');
+            }
+        }
+
+        // Загрузка истории продаж
+        async function loadSales() {
+            const tbody = document.getElementById('salesTableBody');
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Загрузка...</td></tr>';
+            try {
+                const response = await fetch('/api/Sales', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.status === 401) { logout(); return; }
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const sales = await response.json();
+                tbody.innerHTML = '';
+                if (sales.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 30px;">Продаж пока нет.</td></tr>';
+                    return;
+                }
+                sales.forEach(sale => {
+                    const row = document.createElement('tr');
+                    row.style.cursor = 'pointer';
+                    row.onclick = () => openSaleDetail(sale.id);
+                    const productText = sale.productName ? `${sale.productName} (${sale.productModel})` : 'Товар удален';
+                    row.innerHTML = `
+                            <td>${formatDateTime(sale.saleDate)}</td>
+                            <td>${productText}</td>
+                            <td>${sale.buyerFullName}<br><small style="color:#888">${sale.buyerPhone}</small></td>
+                            <td><span class="badge" style="position:static; background:#e9d5ff; color:#5b21b6; padding:4px 10px; border-radius:12px; font-size:12px;">${sale.sellerName}</span></td>
+                            <td style="font-weight:bold; color:#7e22ce;">${sale.totalSum.toLocaleString('ru-RU')} ₽</td>
+                            <td>${formatDate(sale.warrantyEnd)}</td>
+                        `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error("Ошибка загрузки:", error);
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:red;">Ошибка загрузки данных</td></tr>';
+            }
+        }
+
+        // Детали продажи
+        async function openSaleDetail(id) {
+            try {
+                const response = await fetch(`/api/Sales/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!response.ok) { showNotification('Не удалось загрузить детали', 'error'); return; }
+                const sale = await response.json();
+                currentSaleId = id;
+                const warrantyDays = Math.ceil((new Date(sale.warrantyEnd) - new Date()) / (1000 * 60 * 60 * 24));
+                const warrantyStatus = warrantyDays > 0
+                    ? `<span style="color:#10b981; font-weight:bold;">Активна (осталось ${warrantyDays} дн.)</span>`
+                    : `<span style="color:#ef4444; font-weight:bold;">Истекла</span>`;
+                let claimsHtml = '';
+                if (sale.warrantyClaims && sale.warrantyClaims.length > 0) {
+                    claimsHtml = `
+                            <div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #f3e8ff;">
+                                <h3 style="color: #4c1d95; margin-bottom: 15px;">🛠 Гарантийные обращения</h3>
+                                ${sale.warrantyClaims.map(c => `
+                                    <div style="background: #f8f5fd; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #7e22ce;">
+                                        <div style="font-size: 13px; color: #666;">${formatDateTime(c.createdAt)}</div>
+                                        <div style="margin: 5px 0;">${c.description}</div>
+                                        <div><span class="badge" style="background:#e9d5ff; color:#5b21b6; padding:3px 10px; border-radius:12px; font-size:12px;">${c.status}</span></div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                } else {
+                    claimsHtml = '<div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #f3e8ff; color: #888;">Гарантийных обращений нет</div>';
+                }
+                const isAdmin = role === 'Admin';
+                document.getElementById('btnEditSale').style.display = isAdmin ? 'inline-block' : 'none';
+                document.getElementById('btnDeleteSale').style.display = isAdmin ? 'inline-block' : 'none';
+                document.getElementById('saleDetailContent').innerHTML = `
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <div style="background: #f8f5fd; padding: 15px; border-radius: 8px;">
+                                <div style="font-size: 12px; color: #666; text-transform: uppercase;">Товар</div>
+                                <div style="font-weight: bold; color: #4c1d95; font-size: 16px;">${sale.productName}</div>
+                                <div style="font-size: 14px; color: #666;">${sale.productModel}</div>
+                                <div style="font-size: 12px; color: #888; margin-top: 5px;">S/N: ${sale.productSerial}</div>
+                            </div>
+                            <div style="background: #f8f5fd; padding: 15px; border-radius: 8px;">
+                                <div style="font-size: 12px; color: #666; text-transform: uppercase;">Категория / Бренд</div>
+                                <div style="font-weight: bold;">${sale.productCategory || '—'}</div>
+                                <div style="font-size: 14px; color: #666;">${sale.productBrand || '—'}</div>
+                            </div>
+                            <div style="background: #f8f5fd; padding: 15px; border-radius: 8px;">
+                                <div style="font-size: 12px; color: #666; text-transform: uppercase;">Покупатель</div>
+                                <div style="font-weight: bold;">${sale.buyerFullName}</div>
+                                <div style="font-size: 14px; color: #666;">${sale.buyerPhone}</div>
+                            </div>
+                            <div style="background: #f8f5fd; padding: 15px; border-radius: 8px;">
+                                <div style="font-size: 12px; color: #666; text-transform: uppercase;">Продавец</div>
+                                <div style="font-weight: bold;">${sale.sellerName}</div>
+                            </div>
+                            <div style="background: #f8f5fd; padding: 15px; border-radius: 8px;">
+                                <div style="font-size: 12px; color: #666; text-transform: uppercase;">Дата продажи</div>
+                                <div style="font-weight: bold;">${formatDateTime(sale.saleDate)}</div>
+                            </div>
+                            <div style="background: #f8f5fd; padding: 15px; border-radius: 8px;">
+                                <div style="font-size: 12px; color: #666; text-transform: uppercase;">Сумма</div>
+                                <div style="font-weight: bold; color: #7e22ce; font-size: 20px;">${sale.totalSum.toLocaleString('ru-RU')} ₽</div>
+                            </div>
+                            <div style="background: #f8f5fd; padding: 15px; border-radius: 8px;">
+                                <div style="font-size: 12px; color: #666; text-transform: uppercase;">Гарантия с</div>
+                                <div style="font-weight: bold;">${formatDate(sale.warrantyStart)}</div>
+                            </div>
+                            <div style="background: #f8f5fd; padding: 15px; border-radius: 8px;">
+                                <div style="font-size: 12px; color: #666; text-transform: uppercase;">Гарантия до</div>
+                                <div style="font-weight: bold;">${formatDate(sale.warrantyEnd)}</div>
+                                <div style="margin-top: 5px;">${warrantyStatus}</div>
+                            </div>
+                        </div>
+                        ${claimsHtml}
+                    `;
+                document.getElementById('saleDetailModal').classList.add('active');
+            } catch (error) {
+                showNotification('Ошибка загрузки деталей', 'error');
+            }
+        }
+
+        function closeSaleDetail() {
+            document.getElementById('saleDetailModal').classList.remove('active');
+            currentSaleId = null;
+        }
+
+        function openEditSale() {
+            fetch(`/api/Sales/${currentSaleId}`, { headers: { 'Authorization': `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(sale => {
+                    document.getElementById('editBuyerName').value = sale.buyerFullName;
+                    document.getElementById('editBuyerPhone').value = sale.buyerPhone;
+                    document.getElementById('editSaleSum').value = sale.totalSum;
+                    document.getElementById('editSaleModal').classList.add('active');
+                });
+        }
+
+        function closeEditSale() {
+            document.getElementById('editSaleModal').classList.remove('active');
+        }
+
+        async function saveEditSale() {
+            const dto = {
+                buyerFullName: document.getElementById('editBuyerName').value.trim(),
+                buyerPhone: document.getElementById('editBuyerPhone').value.trim(),
+                totalSum: parseFloat(document.getElementById('editSaleSum').value) || 0
+            };
+            try {
+                const response = await fetch(`/api/Sales/${currentSaleId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(dto)
+                });
+                if (response.ok) {
+                    showNotification('✅ Продажа обновлена', 'success');
+                    closeEditSale();
+                    closeSaleDetail();
+                    loadSales();
+                } else {
+                    const err = await response.json();
+                    showNotification('Ошибка: ' + (err.message || 'Не удалось обновить'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка соединения', 'error');
+            }
+        }
+
+        function deleteSale() {
+            showConfirm('Удалить продажу? Товар вернётся на склад.', async () => {
+                try {
+                    const response = await fetch(`/api/Sales/${currentSaleId}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (response.ok) {
+                        showNotification('🗑️ Продажа удалена, товар возвращён на склад', 'success');
+                        closeSaleDetail();
+                        loadSales();
+                    } else {
+                        const err = await response.json();
+                        showNotification('Ошибка: ' + (err.message || 'Не удалось удалить'), 'error');
+                    }
+                } catch (error) {
+                    showNotification('Ошибка соединения', 'error');
+                }
+            });
+        }
+
+        // ✅ Исправленная функция showConfirm
+        function showConfirm(message, callback) {
+            document.getElementById('confirmMessage').innerHTML = message;
+            document.getElementById('confirmModal').classList.add('active');
+            confirmCallback = callback;
+            document.getElementById('confirmYesBtn').onclick = () => {
+                const cb = confirmCallback;
+                closeConfirmModal();
+                if (cb) cb();
+            };
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+            confirmCallback = null;
+        }
+
+        function showNotification(text, type = 'success') {
+            const notif = document.createElement('div');
+            notif.className = `notification notification-${type}`;
+            notif.textContent = text;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.classList.add('show'), 10);
+            setTimeout(() => {
+                notif.classList.remove('show');
+                setTimeout(() => notif.remove(), 300);
+            }, 3000);
+        }
+
+        document.getElementById('saleDetailModal').addEventListener('click', (e) => {
+            if (e.target.id === 'saleDetailModal') closeSaleDetail();
+        });
+        document.getElementById('editSaleModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editSaleModal') closeEditSale();
+        });
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+            if (e.target.id === 'confirmModal') closeConfirmModal();
+        });
+
+        renderCart();
+        loadSales();
+    </script>
+</body>
+</html>
